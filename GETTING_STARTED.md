@@ -37,7 +37,7 @@ dev box 앞단(CloudFront, ALB, code-server)은 이 가이드보다 먼저 있�
 
 ## 0. 준비물
 
-- **AWS 계정과 권한**: EC2 인스턴스, 보안 그룹, 키 페어를 만들 수 있어야 합니다. P 계열 스팟(또는 온디맨드) vCPU 쿼터가 192 이상이어야 `p5en.48xlarge` 1대를 띄울 수 있습니다. 쿼터는 계정마다 다르니 Service Quotas에서 확인하세요.
+- **AWS 계정과 권한**: EC2 인스턴스, 보안 그룹, 키 페어를 만들 수 있어야 하고, AMI ID를 조회하려면 `ssm:GetParameter` 권한도 필요합니다. P 계열 스팟(또는 온디맨드) vCPU 쿼터가 192 이상이어야 `p5en.48xlarge` 1대를 띄울 수 있습니다. 쿼터는 계정마다 다르니 Service Quotas에서 확인하세요.
 - **dev box**: GPU 박스와 같은 VPC에 있고 SSH로 GPU 박스에 닿을 수 있는 Linux 머신 한 대. 이 가이드에서는 code-server가 떠 있는 EC2 인스턴스를 썼습니다. GPU는 필요 없습니다.
 - **dev box의 도구**: Hugging Face CLI(`pip install -U huggingface_hub`), AWS CLI, Node.js 18 이상(Ergo Studio), Python 3.11(벤치마크 자가 점검용, 선택).
 - **화면을 여는 방법**: Ergo Studio는 `127.0.0.1`에만 뜨므로 code-server의 프록시 경로나 SSH 포트 포워딩처럼 인증된 경로가 필요합니다.

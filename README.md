@@ -61,7 +61,7 @@ ERGO_GPU_HOST=<GPU 박스 사설 IP> ERGO_SSH_KEY=~/.ssh/ergo-gpu ./start.sh
 | 12:37~12:49 | NVMe 8개 RAID0 구성, 가중치와 vLLM 이미지 다운로드 |
 | 12:50~12:57 | vLLM 서빙 시작, 준비 완료. 스모크 테스트와 노출 점검 통과 |
 | 13:30~13:50 | Ergo Studio 작성, 브라우저 자동 점검, 벤치마크와 부하 테스트 측정 |
-| 14:10~14:20 | Ergo Studio 전용 CloudFront 배포를 시험한 뒤 삭제 |
+| 14:10~14:20 | Ergo Studio 전용 Amazon CloudFront 배포를 시험한 뒤 삭제 |
 | 14:39 | GPU 인스턴스 종료. 가동 약 2시간 4분 |
 
 ## 다시 띄울 때
