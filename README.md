@@ -2,9 +2,11 @@
 
 Hugging Face의 `Amazon-FMR/Ergo`(1.1조 파라미터 MoE, MXFP4 626 GB)를 AWS GPU 인스턴스에서 vLLM으로 직접 서빙하고, 웹 화면으로 시험한 과정과 결과물입니다. 2026-12-02에 us-east-1에서 실제로 수행했습니다.
 
+개인이 실험한 기록이며 AWS 공식 문서가 아닙니다.
+
 **전체 절차는 [GETTING_STARTED.md](GETTING_STARTED.md)에 있습니다.**
 
-[![아키텍처](docs/ergo-architecture.png)](docs/ergo-architecture.svg)
+[![Amazon Ergo Self Hosting 아키텍처: 브라우저에서 Amazon CloudFront, Application Load Balancer, dev box의 code-server와 Ergo Studio, SSH 터널을 거쳐 GPU 인스턴스의 vLLM으로 가는 요청 경로](docs/ergo-architecture.png)](docs/ergo-architecture.svg)
 
 ## 들어 있는 것
 
@@ -21,7 +23,7 @@ Hugging Face의 `Amazon-FMR/Ergo`(1.1조 파라미터 MoE, MXFP4 626 GB)를 AWS 
 
 모델 가중치는 저장소에 없습니다. `hf download Amazon-FMR/Ergo`로 받습니다.
 
-draw.io로 그림을 고치려면 `docs/ergo-architecture.drawio.svg`를 내려받은 뒤 [diagrams.net](https://app.diagrams.net)에서 "기존 다이어그램 열기"로 그 파일을 고릅니다. 비공개 저장소라 diagrams.net이 주소만으로는 파일을 가져오지 못합니다. 두 그림은 구성은 같고 모양만 다릅니다.
+draw.io로 그림을 고치려면 `docs/ergo-architecture.drawio.svg`를 내려받은 뒤 [diagrams.net](https://app.diagrams.net)에서 "기존 다이어그램 열기"로 그 파일을 고릅니다. 두 그림은 구성은 같고 모양만 다릅니다.
 
 ## 측정 요약
 
@@ -59,14 +61,14 @@ ERGO_GPU_HOST=<GPU 박스 사설 IP> ERGO_SSH_KEY=~/.ssh/ergo-gpu ./start.sh
 | 12:37~12:49 | NVMe 8개 RAID0 구성, 가중치와 vLLM 이미지 다운로드 |
 | 12:50~12:57 | vLLM 서빙 시작, 준비 완료. 스모크 테스트와 노출 점검 통과 |
 | 13:30~13:50 | Ergo Studio 작성, 브라우저 자동 점검, 벤치마크와 부하 테스트 측정 |
-| 14:10~14:20 | Ergo Studio 전용 CloudFront 배포를 시도했다가 요청에 따라 전부 롤백 (스택 삭제, 코드 원복) |
+| 14:10~14:20 | Ergo Studio 전용 CloudFront 배포를 시험한 뒤 삭제 |
 | 14:39 | GPU 인스턴스 종료. 가동 약 2시간 4분 |
 
 ## 다시 띄울 때
 
 - GPU 인스턴스는 종료했으므로 가이드 3장부터 다시 진행합니다. 가중치는 GPU 박스에서 다시 받는 편이 빠릅니다.
 - 스팟 용량은 매번 다릅니다. 기동 직전에 `aws ec2 get-spot-placement-scores`로 AZ별 점수를 확인하세요. 종료 직후 조회에서는 `p5en.48xlarge` 1대 기준 us-east-1c가 7점, us-east-1a가 1점이었습니다.
-- 이 계정의 P 계열 스팟 쿼터는 768 vCPU로, `48xlarge` 4대까지입니다.
+- P 계열 스팟 쿼터는 계정마다 다릅니다. `p5en.48xlarge` 1대에 192 vCPU가 필요하니 Service Quotas에서 확인하세요.
 
 ## 주의
 

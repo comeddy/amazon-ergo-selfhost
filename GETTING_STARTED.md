@@ -1,4 +1,4 @@
-# Amazon Ergo 시작 가이드
+# Amazon Ergo Self Hosting 시작 가이드
 
 Hugging Face에서 `Amazon-FMR/Ergo`를 받아 AWS GPU 인스턴스에서 직접 서빙하고, 웹 화면(Ergo Studio)으로 시험하기까지의 전 과정입니다. 이 문서의 명령과 수치는 2026-12-02에 us-east-1에서 실제로 수행하고 측정한 것입니다. 직접 실행하지 않은 부분은 그렇게 표시했습니다.
 
@@ -8,10 +8,10 @@ Hugging Face에서 `Amazon-FMR/Ergo`를 받아 AWS GPU 인스턴스에서 직접
 |---|---|
 | 모델 | Amazon Ergo: 1.1조 파라미터 mixture-of-experts, 토큰당 활성 55B, 컨텍스트 1M 토큰 |
 | 받는 것 | `Amazon-FMR/Ergo` (MXFP4), 파일 77개, **626 GB** |
-| 필요한 하드웨어 | GPU 메모리 합계 약 700 GiB 이상. 이 가이드는 `p5en.48xlarge` (H200 8장) 사용 |
+| 필요한 하드웨어 | GPU 메모리 합계 약 700 GiB 이상. 이 가이드는 Amazon EC2 `p5en.48xlarge` (H200 8장) 사용 |
 | 서빙 | vLLM 공식 이미지 `vllm/vllm-openai:amazon-fmr-ergo` |
-| 준비 시간 | 인스턴스 기동부터 첫 응답까지 약 21분 (다운로드 4분, 모델 로딩 7분 포함) |
-| 속도 | 단일 요청 약 170~195 tok/s |
+| 준비 시간 | 인스턴스 기동부터 첫 응답까지 약 22분 (다운로드 4분, 모델 로딩 7분 포함) |
+| 속도 | 단일 요청 172~194 tok/s |
 | 비용 | 스팟 약 $42/시간, 온디맨드 $63.30/시간 (us-east-1, 2026-12-02 기준) |
 
 GPU 없이 모델만 써 보려면 [Amazon Bedrock으로 쓰기](#amazon-bedrock으로-쓰기)가 가장 빠릅니다. 같은 모델이고 GPU를 관리할 필요가 없습니다.
@@ -20,11 +20,11 @@ GPU 없이 모델만 써 보려면 [Amazon Bedrock으로 쓰기](#amazon-bedrock
 
 [![Amazon Ergo Self Hosting 아키텍처](docs/ergo-architecture.png)](docs/ergo-architecture.png)
 
-그림 원본은 공식 AWS 아이콘으로 그린 `docs/ergo-architecture.svg`입니다. 아이콘이 파일 안에 들어 있어 단독으로 열립니다. draw.io로 편집하려면 같은 구성을 담은 `docs/ergo-architecture.drawio.svg`(GitHub에서 그림으로 보임) 또는 `docs/ergo-architecture.drawio`를 내려받아 [diagrams.net](https://app.diagrams.net)의 "기존 다이어그램 열기"로 엽니다. `.drawio` 파일은 Ergo Studio의 이 화면 위쪽 버튼으로도 내려받을 수 있습니다. 요청 경로를 글로 옮기면 다음과 같습니다.
+그림 원본은 공식 AWS 아이콘으로 그린 `docs/ergo-architecture.svg`입니다. 아이콘이 파일 안에 들어 있어 단독으로 열립니다. draw.io로 편집하려면 같은 구성을 담은 `docs/ergo-architecture.drawio.svg`(GitHub에서 그림으로 보임) 또는 `docs/ergo-architecture.drawio`를 내려받아 [diagrams.net](https://app.diagrams.net)의 "기존 다이어그램 열기"로 엽니다. `.drawio` 파일은 Ergo Studio의 '시작 가이드' 화면 위쪽에 있는 '아키텍처 다이어그램 내려받기 (.drawio)' 버튼으로도 내려받을 수 있습니다. 요청 경로를 글로 옮기면 다음과 같습니다.
 
 ```text
 브라우저
-  → CloudFront → ALB (시크릿 헤더 없으면 403)
+  → Amazon CloudFront → Application Load Balancer(ALB) (시크릿 헤더 없으면 403)
   → dev box: code-server :8888 (비밀번호 인증) → /proxy/8787/
   → Ergo Studio (Node.js, 127.0.0.1:8787, API 키 보관)
   → SSH 터널 (보안 그룹 간 22번만 허용)
@@ -32,6 +32,16 @@ GPU 없이 모델만 써 보려면 [Amazon Bedrock으로 쓰기](#amazon-bedrock
 ```
 
 모델 서버에는 공개 엔드포인트가 없습니다. 인터넷에서 닿는 곳은 기존 CloudFront 하나뿐이고, 그 뒤는 code-server 로그인으로 막혀 있습니다.
+
+dev box 앞단(CloudFront, ALB, code-server)은 이 가이드보다 먼저 있던 구성이라 만드는 방법은 다루지 않습니다. 비슷한 앞단을 새로 만든다면 CloudFront와 ALB 사이를 HTTPS 오리진으로 두고, ALB 보안 그룹은 CloudFront 관리형 프리픽스 리스트만 허용하세요. 내부 ALB와 CloudFront VPC 오리진을 쓰면 ALB를 인터넷에 내놓지 않아도 됩니다.
+
+## 0. 준비물
+
+- **AWS 계정과 권한**: EC2 인스턴스, 보안 그룹, 키 페어를 만들 수 있어야 합니다. P 계열 스팟(또는 온디맨드) vCPU 쿼터가 192 이상이어야 `p5en.48xlarge` 1대를 띄울 수 있습니다. 쿼터는 계정마다 다르니 Service Quotas에서 확인하세요.
+- **dev box**: GPU 박스와 같은 VPC에 있고 SSH로 GPU 박스에 닿을 수 있는 Linux 머신 한 대. 이 가이드에서는 code-server가 떠 있는 EC2 인스턴스를 썼습니다. GPU는 필요 없습니다.
+- **dev box의 도구**: Hugging Face CLI(`pip install -U huggingface_hub`), AWS CLI, Node.js 18 이상(Ergo Studio), Python 3.11(벤치마크 자가 점검용, 선택).
+- **화면을 여는 방법**: Ergo Studio는 `127.0.0.1`에만 뜨므로 code-server의 프록시 경로나 SSH 포트 포워딩처럼 인증된 경로가 필요합니다.
+- **비용**: GPU 인스턴스는 시간당 약 $42(스팟)~$63(온디맨드)입니다. 처음부터 자동 종료 타이머를 겁니다(3장).
 
 ## 1. 모델 살펴보기
 
@@ -51,13 +61,13 @@ cat ./ergo/config.json      # architectures: ErgoForCausalLM, quant_method: mxfp
 
 같은 `--local-dir`로 다시 실행하면 이미 받은 파일은 건너뜁니다.
 
-모델 카드에서 확인한 사실은 다음과 같습니다.
+모델 카드와 `config.json`에서 확인한 사실은 다음과 같습니다.
 
-- 64개 레이어, 레이어마다 라우팅 전문가 256개 중 8개와 공유 전문가 1개를 사용합니다.
+- 레이어는 64개이고(`config.json`), MoE 레이어마다 라우팅 전문가 256개 중 8개와 공유 전문가 1개를 사용합니다.
 - 정밀도별 저장소는 MXFP4 626 GB(이 가이드), MXFP8 1.17 TB, BF16 2.22 TB입니다.
 - 권장 샘플링은 `temperature` 1.0, `top_p` 0.99입니다.
-- 텍스트 전용이고 항상 추론합니다. 추론 토큰은 출력 토큰 한도에 포함됩니다.
-- 라이선스는 Amazon Ergo Open-Weights License입니다. 상업적 사용이 가능하지만 이용 정책을 따라야 하고, 연 매출 2천만 달러를 넘는 모델 서비스 사업자는 별도 계약이 필요합니다. `ergo/LICENSE.md`를 직접 확인하세요.
+- 텍스트 전용이고, 답하기 전에 항상 추론(reasoning)합니다.
+- 라이선스는 Amazon Ergo Open-Weights License입니다. 상업적 사용과 재배포가 가능하지만 이용 정책을 따라야 하고, 재배포할 때는 라이선스를 함께 넣어야 합니다. 제3자에게 API나 호스팅 엔드포인트로 모델을 제공하는 Model as a Service 사업을 하면서 본인과 계열사의 총매출 합계가 연속 12개월 기준 2천만 달러를 넘으면, 그 서비스를 제공하기 전에 Amazon과 별도 서면 계약이 필요합니다(사내 사용이나 자사 제품의 기능으로 쓰는 경우는 제외). 이 요약은 법률 자문이 아니니 [라이선스 원문](https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md)을 직접 확인하세요.
 
 ### 어디서 받을지 먼저 정하세요
 
@@ -65,8 +75,8 @@ cat ./ergo/config.json      # architectures: ErgoForCausalLM, quant_method: mxfp
 
 | 받은 곳 | 속도 | 걸린 시간 | 병목 |
 |---|---|---|---|
-| dev box (gp3 EBS, 기본 125 MiB/s) | 약 125 MiB/s | 약 80분 | 디스크 쓰기 처리량 |
-| GPU 박스 (NVMe 8개 RAID0) | 약 3 GB/s | 약 4분 | 없음 |
+| dev box (Amazon EBS gp3, 기본 125 MiB/s) | 약 125 MiB/s | 약 80분 | 디스크 쓰기 처리량 |
+| GPU 박스 (NVMe 8개 RAID0) | 약 2.6 GB/s | 약 4분 | 없음 |
 
 dev box는 NAT 게이트웨이를 거쳐 나가므로 받은 용량만큼 NAT 데이터 처리 요금도 붙습니다(GB당 $0.045 기준 626 GB에 약 $28, 요율은 추정).
 
@@ -84,7 +94,7 @@ MoE는 토큰마다 전문가 일부만 계산하지만, 다음 토큰이 어떤
 
 이 가이드는 `p5en.48xlarge`와 vLLM의 H200 프리셋(`h200_dep2_tp4`)을 썼습니다. 나머지 두 인스턴스는 직접 실행해 보지 않았습니다.
 
-GPU가 없는 머신에서는 실행할 수 없습니다. `transformers` 5.25.0에 참조 구현이 있지만 전문가 가중치를 통째로 메모리에 올리는 구조라 RAM이 수백 GB 이상 필요합니다.
+GPU 없이 실행해 보지는 않았습니다. `transformers` 5.25.0 패키지에 참조 구현(`models/ergo`)이 들어 있는 것까지만 확인했고, 가중치만 626 GB라 CPU로 실행하는 것은 실용적이지 않습니다.
 
 ## 3. GPU 인스턴스 띄우기
 
@@ -143,7 +153,7 @@ aws ec2 run-instances --region $REGION \
   --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=ergo-vllm-smoke}]'
 ```
 
-퍼블릭 서브넷을 쓴 이유는 다운로드가 NAT 게이트웨이를 거치지 않게 하기 위해서입니다. 공인 IP가 붙지만 인바운드 규칙이 없어 인터넷에서 닿지 않습니다.
+퍼블릭 서브넷을 쓴 이유는 다운로드가 NAT 게이트웨이를 거치지 않게 하기 위해서입니다. 공인 IP가 붙지만 인터넷에서 오는 인바운드 규칙이 없어 밖에서는 닿지 않습니다.
 
 ### 용량 부족이 나오면
 
@@ -273,11 +283,11 @@ Ergo Studio는 dev box에서 도는 의존성 없는 Node.js 서버와 단일 �
 
 ```bash
 cd ergo-studio
-./start.sh          # 127.0.0.1:8787에서 시작, 로그는 .run/server.log
+ERGO_GPU_HOST=<GPU 박스 사설 IP> ./start.sh   # 127.0.0.1:8787에서 시작, 로그는 .run/server.log
 ./stop.sh
 ```
 
-GPU 박스 주소나 포트가 다르면 환경 변수로 바꿉니다: `ERGO_GPU_HOST`, `ERGO_SSH_KEY`, `PORT`.
+`ERGO_GPU_HOST`(GPU 박스의 사설 IP)는 반드시 지정해야 합니다. SSH 키와 포트는 `ERGO_SSH_KEY`(기본 `~/.ssh/ergo-gpu`)와 `PORT`(기본 8787)로 바꿉니다.
 
 브라우저에서는 code-server의 프록시 경로로 엽니다. 끝의 슬래시까지 입력하세요.
 
@@ -285,7 +295,7 @@ GPU 박스 주소나 포트가 다르면 환경 변수로 바꿉니다: `ERGO_GP
 https://<code-server 주소>/proxy/8787/
 ```
 
-서버는 `127.0.0.1`에만 바인딩하므로 code-server 로그인을 거치지 않고는 접근할 수 없습니다.
+서버는 `127.0.0.1`에만 바인딩하므로 dev box 밖에서는 code-server 로그인을 거쳐야만 접근할 수 있습니다. Ergo Studio 자체에는 로그인이 없어서, 같은 머신을 쓰는 다른 사용자는 접근할 수 있습니다. 혼자 쓰는 머신에서 쓰세요. code-server가 없다면 `ssh -L 8787:127.0.0.1:8787 <dev box>`로 포트를 넘겨서 열어도 됩니다.
 
 화면 구성은 다음과 같습니다.
 
@@ -327,7 +337,7 @@ node ergo-studio/bench/selfcheck.js
 | 컨테이너 시작부터 준비 완료까지 | 6분 40초 (엔진 초기화 305초, 그중 그래프 캡처 137초) |
 | GPU당 가중치 | 87.1 GiB |
 | GPU당 KV 캐시 | 32.4 GiB (복제본당 약 202만 토큰, 1M 토큰 요청 1.93개 분량) |
-| GPU 메모리 사용량 | 1,069 / 1,123 GiB |
+| GPU 메모리 사용량 | 1,069 / 1,123 GiB (`nvidia-smi` 보고값의 합. 2장 표의 1,128 GiB는 인스턴스 사양 기준) |
 
 ### 단일 요청
 
@@ -377,15 +387,15 @@ LRU 캐시 답변의 코드를 그대로 실행했더니 함께 생성된 테스
 | 16 | 888 | 60 | 103ms | 103ms | 9.2초 |
 | 32 | 1,399 | 49 | 126ms | 191ms | 11.7초 |
 
-동시 요청을 1에서 32로 늘리면 합계 처리량은 약 10배가 되고, 요청 하나의 속도는 138에서 49 tok/s로 내려갑니다. 512 토큰짜리 짧은 요청이라 단일 요청 속도가 위의 긴 대화(172~194 tok/s)보다 낮게 나옵니다.
+동시 요청을 1에서 32로 늘리면 합계 처리량은 약 10배가 되고, 요청 하나의 속도는 138에서 49 tok/s로 내려갑니다. 여기서 동시 1건이 138 tok/s로, 위 단일 요청 측정(172~194 tok/s)보다 낮습니다. 프롬프트가 다르고 측정 방식도 다릅니다(부하 테스트는 스트리밍으로 첫 토큰 이후 구간을 잽니다). 차이의 원인은 따로 분석하지 않았습니다. 동시 1건과 2건의 첫 토큰 시간은 표본이 1~2개뿐입니다.
 
 ### 화면
 
-![대화 화면](docs/screen-chat.png)
+![Ergo Studio 대화 화면: 접힌 추론 과정 아래에 코드 답변이 있고, 그 밑에 175 tok/s, 첫 토큰 92ms, 출력 461 토큰이 표시됨](docs/screen-chat.png)
 
-![벤치마크 화면](docs/screen-bench.png)
+![Ergo Studio 벤치마크 화면: 과제 8개 중 8개 통과, 테스트 60개 중 60개 통과, 평균 134 tok/s. 첫 과제를 펼쳐 제출 코드와 테스트별 결과를 보여 줌](docs/screen-bench.png)
 
-![부하 테스트 화면](docs/screen-load.png)
+![Ergo Studio 부하 테스트 화면: 동시 요청 1건 136 tok/s에서 32건 1,399 tok/s까지의 합계 처리량 표와 시간별 처리량 그래프](docs/screen-load.png)
 
 ## 비용과 정리
 
@@ -428,7 +438,7 @@ rm -rf ./ergo          # dev box에 받은 626 GB가 더 필요 없다면
 
 ## Amazon Bedrock으로 쓰기
 
-같은 모델이 Bedrock에 `amazon.ergo-1.0`으로 올라와 있고, 교차 리전 추론 프로파일로 호출합니다. 이 계정에서 `us.amazon.ergo-1.0`과 `global.amazon.ergo-1.0` 프로파일이 활성 상태인 것까지 확인했고, 호출은 해 보지 않았습니다. 아래 코드는 [모델 카드](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html)의 예제입니다.
+같은 모델이 Bedrock에 `amazon.ergo-1.0`으로 올라와 있고, 교차 리전 추론 프로파일로 호출합니다. 작성 시점에 us-east-1에서 `us.amazon.ergo-1.0`과 `global.amazon.ergo-1.0` 프로파일이 활성 상태인 것까지 확인했고, 호출은 해 보지 않았습니다. 아래 코드는 [모델 카드](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html)의 예제입니다.
 
 ```python
 import boto3
@@ -441,7 +451,7 @@ response = client.converse(
 print(response["output"]["message"]["content"])
 ```
 
-요금은 글로벌 프로파일 기준 입력 100만 토큰당 $1.00, 출력 $3.00입니다. 시간당 과금이 없으므로 사용량이 적으면 셀프 호스팅보다 훨씬 쌉니다.
+요금은 글로벌 프로파일 기준 입력 100만 토큰당 $1.00, 출력 $3.00입니다. 시간당 과금이 없으므로 사용량이 적으면 GPU 인스턴스를 직접 띄우는 것보다 훨씬 쌉니다.
 
 ## 참고
 

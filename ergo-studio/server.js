@@ -13,7 +13,7 @@ const { spawn } = require('node:child_process');
 const CFG = {
   port: Number(process.env.PORT) || 8787,
   host: '127.0.0.1', // never 0.0.0.0: reach it through code-server's authenticated /proxy/<port>/
-  gpuHost: process.env.ERGO_GPU_HOST || '10.254.0.104',
+  gpuHost: process.env.ERGO_GPU_HOST, // required: private IP or host name of the GPU box
   sshUser: process.env.ERGO_SSH_USER || 'ec2-user',
   sshKey: process.env.ERGO_SSH_KEY || path.join(os.homedir(), '.ssh/ergo-gpu'),
   model: 'Amazon-FMR/Ergo',
@@ -24,6 +24,11 @@ const CFG = {
   maxAgentSteps: 8,
   maxLoadConcurrency: 64,
 };
+if (!CFG.gpuHost) {
+  // No default on purpose: this server opens SSH sessions to that host and runs commands there.
+  console.error('ERGO_GPU_HOST is required. Example: ERGO_GPU_HOST=<GPU box private IP> ./start.sh');
+  process.exit(1);
+}
 const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, 'public');
 const RUN_DIR = path.join(ROOT, '.run');
