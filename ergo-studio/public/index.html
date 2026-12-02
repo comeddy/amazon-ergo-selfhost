@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Ergo Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <strong>Ergo Studio</strong>
+    <span>직접 띄운 Amazon Ergo를 시험하는 곳</span>
+  </div>
+
+  <div class="rail" id="rail" role="img" aria-label="GPU 8장의 메모리와 사용률"></div>
+
+  <dl class="vitals">
+    <div><dt>복제본</dt><dd id="vReplicas">확인 중</dd></div>
+    <div><dt>GPU 메모리</dt><dd id="vMem">–</dd></div>
+    <div><dt>자동 종료까지</dt><dd id="vCountdown">–</dd></div>
+  </dl>
+</header>
+
+<div class="notice" id="notice" hidden></div>
+
+<div class="shell">
+  <nav class="nav" aria-label="화면 전환">
+    <button type="button" data-view="chat" aria-current="page">대화<small>스트리밍과 추론 과정</small></button>
+    <button type="button" data-view="agent">에이전트<small>코드를 실행하며 푸는 작업</small></button>
+    <button type="button" data-view="bench">벤치마크<small>숨은 테스트로 자동 채점</small></button>
+    <button type="button" data-view="load">부하 테스트<small>동시 요청 처리량</small></button>
+    <button type="button" data-view="guide">시작 가이드<small>이 환경을 만드는 방법</small></button>
+  </nav>
+
+  <main>
+    <!-- ───────── 대화 ───────── -->
+    <section class="view" id="view-chat">
+      <div class="chat">
+        <div class="chat-main">
+          <div class="log" id="chatLog" aria-live="polite">
+            <div class="empty" id="chatEmpty">
+              <h1>무엇을 시험해 볼까요</h1>
+              <p>Ergo는 답하기 전에 항상 추론합니다. 추론 과정과 답변이 따로 표시되고, 응답마다 속도와 토큰 사용량이 기록됩니다.</p>
+              <div class="presets" id="chatPresets"></div>
+            </div>
+          </div>
+          <form class="composer" id="chatForm">
+            <textarea id="chatInput" rows="3" placeholder="질문이나 코드를 입력하세요. Enter로 보내고, Shift+Enter로 줄을 바꿉니다." aria-label="메시지"></textarea>
+            <div class="composer-actions">
+              <button type="button" class="ghost" id="chatReset">새 대화</button>
+              <button type="button" class="ghost" id="chatStop" hidden>생성 중지</button>
+              <button type="submit" class="primary" id="chatSend">보내기</button>
+            </div>
+          </form>
+        </div>
+
+        <aside class="panel" aria-label="생성 설정">
+          <h2>생성 설정</h2>
+          <label class="switch"><input type="checkbox" id="pThinking" checked><span>추론 과정 사용</span></label>
+          <p class="hint">끄면 추론 없이 바로 답합니다. 간단한 질문에서 토큰을 아낄 수 있습니다.</p>
+
+          <label for="pMax">최대 출력 토큰</label>
+          <select id="pMax">
+            <option value="2048">2,048</option>
+            <option value="8192">8,192</option>
+            <option value="16384" selected>16,384</option>
+            <option value="65536">65,536</option>
+            <option value="131072">131,072 (모델 상한)</option>
+          </select>
+          <p class="hint">추론 토큰도 이 한도에 포함됩니다. 너무 낮으면 답변이 나오기 전에 끊깁니다.</p>
+
+          <label for="pTemp">temperature <output id="pTempOut">1.00</output></label>
+          <input type="range" id="pTemp" min="0" max="1.5" step="0.05" value="1">
+          <label for="pTopP">top_p <output id="pTopPOut">0.99</output></label>
+          <input type="range" id="pTopP" min="0.1" max="1" step="0.01" value="0.99">
+          <p class="hint">모델 카드 권장값은 temperature 1.0, top_p 0.99입니다.</p>
+
+          <label for="pReplica">복제본</label>
+          <select id="pReplica">
+            <option value="auto">번갈아 사용</option>
+            <option value="0">DP0 (GPU 0–3)</option>
+            <option value="1">DP1 (GPU 4–7)</option>
+          </select>
+
+          <label for="pSystem">시스템 프롬프트</label>
+          <textarea id="pSystem" rows="4" placeholder="비워 두면 모델의 기본 시스템 프롬프트를 씁니다."></textarea>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ───────── 에이전트 ───────── -->
+    <section class="view" id="view-agent" hidden>
+      <div class="page">
+        <h1>에이전트</h1>
+        <p class="lede">Ergo가 Python 코드를 직접 쓰고 실행해 결과를 확인하며 작업을 끝냅니다. 코드는 GPU 박스의 격리된 컨테이너(네트워크 차단, 20초 제한)에서 실행됩니다.</p>
+        <form class="taskbar" id="agentForm">
+          <textarea id="agentInput" rows="3" placeholder="예: 몬티 홀 문제를 100만 번 시뮬레이션해서 이론값과 비교해줘" aria-label="에이전트 작업"></textarea>
+          <div class="composer-actions">
+            <button type="button" class="ghost" id="agentStop" hidden>작업 중지</button>
+            <button type="submit" class="primary" id="agentRun">작업 시작</button>
+          </div>
+        </form>
+        <div class="presets" id="agentPresets"></div>
+        <ol class="timeline" id="agentTimeline"></ol>
+        <ul class="meter" id="agentTotals" hidden></ul>
+      </div>
+    </section>
+
+    <!-- ───────── 벤치마크 ───────── -->
+    <section class="view" id="view-bench" hidden>
+      <div class="page">
+        <h1>코딩 벤치마크</h1>
+        <p class="lede">과제 8개를 Ergo에게 풀게 하고, 모델이 보지 못한 테스트로 채점합니다. 통과 여부는 실제 실행 결과입니다.</p>
+        <div class="scoreboard">
+          <div class="score"><span id="benchScore">–</span><small>통과한 과제</small></div>
+          <div class="score"><span id="benchChecks">–</span><small>통과한 테스트</small></div>
+          <div class="score"><span id="benchTps">–</span><small>평균 tok/s</small></div>
+          <div class="score"><span id="benchTokens">–</span><small>출력 토큰</small></div>
+          <div class="scoreboard-actions">
+            <button type="button" class="primary" id="benchRunAll">전체 과제 실행</button>
+            <button type="button" class="ghost" id="benchStop" hidden>실행 중지</button>
+          </div>
+        </div>
+        <table class="grid" id="benchTable">
+          <thead><tr><th>과제</th><th>난이도</th><th>상태</th><th class="num">테스트</th><th class="num">출력 토큰</th><th class="num">tok/s</th><th class="num">소요</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ───────── 부하 테스트 ───────── -->
+    <section class="view" id="view-load" hidden>
+      <div class="page">
+        <h1>부하 테스트</h1>
+        <p class="lede">같은 요청을 동시에 여러 개 보내 전체 처리량을 잽니다. 요청은 복제본 두 개에 번갈아 배정됩니다.</p>
+        <form class="loadbar" id="loadForm">
+          <label>동시 요청 수
+            <select id="loadN">
+              <option>1</option><option>2</option><option>4</option><option selected>8</option>
+              <option>16</option><option>32</option><option>64</option>
+            </select>
+          </label>
+          <label>요청당 최대 토큰
+            <select id="loadMax"><option>256</option><option selected>512</option><option>1024</option><option>2048</option></select>
+          </label>
+          <label class="switch"><input type="checkbox" id="loadThinking" checked><span>추론 과정 사용</span></label>
+          <div class="composer-actions">
+            <button type="button" class="ghost" id="loadSweep">1부터 32까지 차례로 실행</button>
+            <button type="submit" class="primary" id="loadRun">테스트 실행</button>
+          </div>
+        </form>
+        <div class="live">
+          <div class="live-num"><span id="loadTps">0</span><small>현재 합계 tok/s</small></div>
+          <div class="live-num"><span id="loadActive">0</span><small>진행 중인 요청</small></div>
+          <div class="live-num"><span id="loadTokens">0</span><small>생성된 토큰</small></div>
+          <canvas id="loadChart" height="180" aria-label="시간에 따른 합계 처리량"></canvas>
+        </div>
+        <table class="grid" id="loadTable">
+          <thead><tr><th class="num">동시 요청</th><th>합계 처리량 (tok/s)</th><th class="num">요청당 tok/s</th><th class="num">첫 토큰 p50</th><th class="num">첫 토큰 p95</th><th class="num">총 토큰</th><th class="num">소요</th></tr></thead>
+          <tbody><tr class="placeholder"><td colspan="7">아직 실행한 테스트가 없습니다. 위에서 동시 요청 수를 고르고 실행하세요.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ───────── 가이드 ───────── -->
+    <section class="view" id="view-guide" hidden>
+      <div class="page prose">
+        <p class="guide-actions"><a class="ghost button" id="diagramLink" href="api/diagram" download>아키텍처 다이어그램 내려받기 (.drawio)</a></p>
+        <div class="md" id="guideBody">가이드를 불러오는 중입니다.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 예시 프롬프트: 텍스트 그대로 읽어 씁니다 -->
+<script type="text/plain" data-preset="chat" data-title="동시성 버그 찾기" data-note="경쟁 상태와 반복 중 변경">다음 캐시 구현에서 동시성 버그를 모두 찾아줘. 버그마다 재현 시나리오를 설명하고, 마지막에 수정한 전체 코드를 보여줘.
+
+```python
+import threading, time
+
+class TTLCache:
+    def __init__(self, ttl):
+        self.ttl, self.data, self.lock = ttl, {}, threading.Lock()
+
+    def get(self, key, loader):
+        entry = self.data.get(key)
+        if entry and time.time() - entry[1] < self.ttl:
+            return entry[0]
+        with self.lock:
+            value = loader(key)
+            self.data[key] = (value, time.time())
+        return value
+
+    def purge(self):
+        for k, (v, ts) in self.data.items():
+            if time.time() - ts >= self.ttl:
+                del self.data[k]
+```</script>
+<script type="text/plain" data-preset="chat" data-title="느린 SQL 고치기" data-note="인덱스와 쿼리 재작성">PostgreSQL에서 아래 쿼리가 orders 5천만 행 기준으로 40초 걸려. 왜 느린지 설명하고, 결과가 같은 더 빠른 쿼리와 필요한 인덱스를 제안해줘. 제안마다 트레이드오프도 알려줘.
+
+```sql
+SELECT c.id, c.name,
+       (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id AND o.status = 'paid') AS paid_orders,
+       (SELECT MAX(o.created_at) FROM orders o WHERE o.customer_id = c.id) AS last_order_at
+FROM customers c
+WHERE c.id IN (SELECT customer_id FROM orders WHERE created_at >= now() - interval '30 days')
+  AND LOWER(c.email) LIKE '%@example.com'
+ORDER BY paid_orders DESC
+LIMIT 50;
+```</script>
+<script type="text/plain" data-preset="chat" data-title="리팩터링" data-note="읽기 어려운 함수 정리">이 함수를 동작은 그대로 두고 읽기 쉽게 리팩터링해줘. 숨어 있는 버그가 있으면 따로 짚어 주고, pytest 테스트도 붙여줘.
+
+```python
+def proc(d, m=None, f=False):
+    r = []
+    for i in range(len(d)):
+        x = d[i]
+        if x != None:
+            if type(x) == str:
+                x = x.strip()
+                if x == '':
+                    continue
+                if m != None and len(x) > m:
+                    x = x[0:m]
+            if f == True:
+                if x in r:
+                    continue
+            r.append(x)
+    return r
+```</script>
+<script type="text/plain" data-preset="chat" data-title="시스템 설계" data-note="분산 속도 제한기">API 게이트웨이 30대가 공유하는 사용자별 속도 제한기를 설계해줘. 조건은 사용자당 초당 100건, 순간 버스트 200건 허용, 판정 지연 2ms 이하, Redis 장애 시에도 서비스는 계속되어야 해. 알고리즘 선택 이유, 데이터 구조, 장애 시 동작, 그리고 핵심 Lua 스크립트를 보여줘.</script>
+<script type="text/plain" data-preset="chat" data-title="알고리즘 구현" data-note="슬라이딩 윈도 p95">타임스탬프 순으로 들어오는 (timestamp_ms, latency_ms) 스트림에서 최근 5분 구간의 p95 지연 시간을 이벤트마다 갱신해 반환하는 Python 클래스를 구현해줘. 삽입과 조회 모두 O(log n)이어야 하고, 표준 라이브러리만 써야 해. 복잡도 근거와 테스트도 포함해줘.</script>
+<script type="text/plain" data-preset="chat" data-title="개념 설명" data-note="MoE 라우팅을 쉽게">Mixture-of-Experts 모델에서 토큰마다 256개 전문가 중 8개만 쓰는데도 왜 가중치 전체를 GPU 메모리에 올려야 하는지, 그리고 전문가 병렬화(expert parallel)가 무엇을 해결하는지 신입 엔지니어에게 설명해줘. 비유 하나와 간단한 수치 예시를 넣어줘.</script>
+
+<script type="text/plain" data-preset="agent" data-title="소수 찾고 교차 검증" data-note="두 가지 방법으로 확인">10001번째 소수를 구하고, 다른 방법으로 한 번 더 검증해줘.</script>
+<script type="text/plain" data-preset="agent" data-title="몬티 홀 시뮬레이션" data-note="100만 번 실험 대 이론값">몬티 홀 문제를 100만 번 시뮬레이션해서 선택을 바꿀 때와 바꾸지 않을 때의 승률을 구하고, 이론값과 얼마나 차이 나는지 알려줘.</script>
+<script type="text/plain" data-preset="agent" data-title="숫자 퍼즐 전수 탐색" data-note="1~9로 100 만들기">1부터 9까지 숫자를 순서대로 놓고 사이에 +, -, 또는 아무것도 넣지 않아서 결과가 100이 되는 식을 모두 찾아줘. 몇 개인지와 전체 목록을 알려줘.</script>
+<script type="text/plain" data-preset="agent" data-title="접속 로그 분석" data-note="p50, p95, 오류율 계산">아래 접속 로그에서 엔드포인트별 요청 수, p50과 p95 응답 시간(ms), 5xx 비율을 계산해서 표로 정리해줘. 가장 문제가 큰 엔드포인트와 그 근거도 알려줘.
+
+GET /api/orders 200 112
+GET /api/orders 200 98
+POST /api/orders 201 240
+GET /api/orders 500 1830
+GET /api/users/42 200 35
+GET /api/orders 200 105
+POST /api/orders 503 2100
+GET /api/users/7 200 41
+GET /api/search?q=tv 200 610
+GET /api/search?q=phone 200 890
+POST /api/orders 201 260
+GET /api/search?q=laptop 504 5000
+GET /api/users/42 200 33
+GET /api/orders 200 120
+GET /api/search?q=tv 200 640
+POST /api/orders 201 255
+GET /api/orders 502 1500
+GET /api/users/9 404 12
+GET /api/search?q=cable 200 700
+POST /api/orders 201 248</script>
+
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

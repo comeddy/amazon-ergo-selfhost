@@ -1,0 +1,8 @@
+_check("basic", lambda: free_slots([(540, 600), (720, 780)], 480, 1020, 30) == [(480, 540), (600, 720), (780, 1020)])
+_check("overlap_unsorted", lambda: free_slots([(700, 800), (500, 650), (600, 720)], 480, 900, 15) == [(480, 500), (800, 900)])
+_check("min_length_filter", lambda: free_slots([(490, 600), (610, 700)], 480, 720, 15) == [(700, 720)])
+_check("outside_day", lambda: free_slots([(0, 500), (1000, 2000)], 480, 1020, 1) == [(500, 1000)])
+_check("no_busy", lambda: free_slots([], 480, 540, 60) == [(480, 540)] and free_slots([], 480, 540, 61) == [])
+_check("fully_booked", lambda: free_slots([(400, 1100)], 480, 1020, 1) == [])
+_check("touching", lambda: free_slots([(480, 500), (500, 520)], 480, 600, 10) == [(520, 600)])
+_check("returns_tuples", lambda: all(isinstance(s, tuple) for s in free_slots([(540, 600)], 480, 1020, 30)))

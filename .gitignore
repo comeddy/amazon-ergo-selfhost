@@ -1,0 +1,11 @@
+# Model weights downloaded from Hugging Face (626 GB) - never commit
+ergo/
+
+# Ergo Studio runtime files (pid, log, ssh control socket, any local secrets)
+ergo-studio/.run/
+ergo-studio/studio.env
+
+# Local tooling
+.remember/
+node_modules/
+.DS_Store

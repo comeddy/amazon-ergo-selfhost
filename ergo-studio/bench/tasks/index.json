@@ -1,0 +1,10 @@
+[
+  {"id": "merge_intervals", "title": "구간 병합", "level": "기본", "summary": "겹치거나 맞닿은 구간 병합, 입력 불변 유지"},
+  {"id": "find_first", "title": "버그 수정: 이진 탐색", "level": "기본", "summary": "무한 루프와 오답이 있는 코드를 O(log n)으로 고치기"},
+  {"id": "free_slots", "title": "빈 회의 시간 찾기", "level": "중간", "summary": "겹치는 일정에서 최소 길이 이상의 빈 시간대 계산"},
+  {"id": "token_bucket", "title": "토큰 버킷 속도 제한", "level": "중간", "summary": "주입된 시계로 동작하는 결정적 rate limiter"},
+  {"id": "shortest_paths", "title": "최단 경로", "level": "중간", "summary": "도달 불가 노드 제외, 타깃 전용 노드 처리"},
+  {"id": "flatten", "title": "JSON 평탄화와 복원", "level": "어려움", "summary": "flatten / unflatten 왕복 변환과 빈 컨테이너 처리"},
+  {"id": "sort_semver", "title": "SemVer 정렬", "level": "어려움", "summary": "프리릴리스 우선순위 규칙과 안정 정렬"},
+  {"id": "evaluate", "title": "수식 계산기", "level": "어려움", "summary": "eval 없이 우선순위·단항 음수·오류 처리 구현"}
+]
