@@ -21,7 +21,7 @@
   <rect x="0" y="0" width="1600" height="1110" fill="#FFFFFF"/>
 
   <!-- title -->
-  <text x="30" y="34" font-size="20" font-weight="700" fill="#232F3E">Amazon Ergo 셀프 호스팅 아키텍처</text>
+  <text x="30" y="34" font-size="20" font-weight="700" fill="#232F3E">Amazon Ergo Self Hosting 아키텍처</text>
   <text x="30" y="54" class="t">vLLM on p5en.48xlarge (H200 8장) + Ergo Studio 웹 콘솔 · us-east-1 · 2026-12-02 구성</text>
 
   <!-- ───────── containers ───────── -->

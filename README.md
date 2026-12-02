@@ -1,4 +1,4 @@
-# Amazon Ergo 셀프 호스팅
+# Amazon Ergo Self Hosting 가이드
 
 Hugging Face의 `Amazon-FMR/Ergo`(1.1조 파라미터 MoE, MXFP4 626 GB)를 AWS GPU 인스턴스에서 vLLM으로 직접 서빙하고, 웹 화면으로 시험한 과정과 결과물입니다. 2026-12-02에 us-east-1에서 실제로 수행했습니다.
 
