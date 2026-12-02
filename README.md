@@ -11,14 +11,17 @@ Hugging Face의 `Amazon-FMR/Ergo`(1.1조 파라미터 MoE, MXFP4 626 GB)를 AWS 
 | 경로 | 내용 |
 |---|---|
 | `GETTING_STARTED.md` | 다운로드, GPU 인스턴스 기동, vLLM 서빙, 노출 점검, 측정 결과, 정리까지의 가이드 |
-| `docs/ergo-architecture.svg` | 공식 AWS 아이콘으로 그린 아키텍처 (아이콘 내장, 단독으로 열림). `.png`는 렌더링 결과 |
-| `docs/ergo-architecture.drawio` | 같은 구성을 담은 draw.io 편집용 파일 ([diagrams.net](https://app.diagrams.net)에서 편집) |
+| [`docs/ergo-architecture.svg`](docs/ergo-architecture.svg) | 공식 AWS 아이콘으로 그린 아키텍처 (아이콘 내장, 단독으로 열림). `.png`는 렌더링 결과 |
+| [`docs/ergo-architecture.drawio.svg`](docs/ergo-architecture.drawio.svg) | 같은 구성을 담은 draw.io 편집용 그림. GitHub에서는 그림으로 보이고, 내려받아 diagrams.net에서 열면 편집됩니다 |
+| `docs/ergo-architecture.drawio` | 위 파일과 내용이 같은 draw.io 원본 (XML). GitHub에서는 그림으로 보이지 않습니다 |
 | `docs/screen-*.png` | Ergo Studio 화면 |
 | `ergo-studio/` | 시험용 웹 화면. 의존성 없는 Node.js 서버와 단일 페이지 (대화, 에이전트, 벤치마크, 부하 테스트, 가이드) |
 | `ergo-studio/bench/` | 자동 채점 코딩 과제 8개 (문제, 숨은 테스트, 참조 답안)와 채점 하네스 |
 | `smoke_test.sh` | GPU 박스에서 실행하는 OpenAI 호환 API 스모크 테스트 |
 
 모델 가중치는 저장소에 없습니다. `hf download Amazon-FMR/Ergo`로 받습니다.
+
+draw.io로 그림을 고치려면 `docs/ergo-architecture.drawio.svg`를 내려받은 뒤 [diagrams.net](https://app.diagrams.net)에서 "기존 다이어그램 열기"로 그 파일을 고릅니다. 비공개 저장소라 diagrams.net이 주소만으로는 파일을 가져오지 못합니다. 두 그림은 구성은 같고 모양만 다릅니다.
 
 ## 측정 요약
 
