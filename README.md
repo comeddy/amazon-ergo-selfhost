@@ -4,14 +4,15 @@ Hugging Face의 `Amazon-FMR/Ergo`(1.1조 파라미터 MoE, MXFP4 626 GB)를 AWS 
 
 **전체 절차는 [GETTING_STARTED.md](GETTING_STARTED.md)에 있습니다.**
 
-[![아키텍처](docs/ergo-architecture.png)](docs/ergo-architecture.png)
+[![아키텍처](docs/ergo-architecture.png)](docs/ergo-architecture.svg)
 
 ## 들어 있는 것
 
 | 경로 | 내용 |
 |---|---|
 | `GETTING_STARTED.md` | 다운로드, GPU 인스턴스 기동, vLLM 서빙, 노출 점검, 측정 결과, 정리까지의 가이드 |
-| `docs/ergo-architecture.drawio` | 아키텍처 원본 ([diagrams.net](https://app.diagrams.net)에서 편집), `.png`는 렌더링 결과 |
+| `docs/ergo-architecture.svg` | 공식 AWS 아이콘으로 그린 아키텍처 (아이콘 내장, 단독으로 열림). `.png`는 렌더링 결과 |
+| `docs/ergo-architecture.drawio` | 같은 구성을 담은 draw.io 편집용 파일 ([diagrams.net](https://app.diagrams.net)에서 편집) |
 | `docs/screen-*.png` | Ergo Studio 화면 |
 | `ergo-studio/` | 시험용 웹 화면. 의존성 없는 Node.js 서버와 단일 페이지 (대화, 에이전트, 벤치마크, 부하 테스트, 가이드) |
 | `ergo-studio/bench/` | 자동 채점 코딩 과제 8개 (문제, 숨은 테스트, 참조 답안)와 채점 하네스 |

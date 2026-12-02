@@ -20,7 +20,7 @@ GPU 없이 모델만 써 보려면 [Amazon Bedrock으로 쓰기](#amazon-bedrock
 
 [![Amazon Ergo 셀프 호스팅 아키텍처](docs/ergo-architecture.png)](docs/ergo-architecture.png)
 
-편집 가능한 원본은 `docs/ergo-architecture.drawio`입니다. [diagrams.net](https://app.diagrams.net)에서 열 수 있고, Ergo Studio의 이 화면 위쪽 버튼으로도 내려받을 수 있습니다. 요청 경로를 글로 옮기면 다음과 같습니다.
+그림 원본은 공식 AWS 아이콘으로 그린 `docs/ergo-architecture.svg`입니다. 아이콘이 파일 안에 들어 있어 단독으로 열립니다. draw.io로 편집하려면 같은 구성을 담은 `docs/ergo-architecture.drawio`를 [diagrams.net](https://app.diagrams.net)에서 엽니다. 이 파일은 Ergo Studio의 이 화면 위쪽 버튼으로도 내려받을 수 있습니다. 요청 경로를 글로 옮기면 다음과 같습니다.
 
 ```text
 브라우저
