@@ -586,13 +586,36 @@ $('#loadForm').addEventListener('submit', (e) => { e.preventDefault(); loadActio
 $('#loadSweep').addEventListener('click', () => loadAction([1, 2, 4, 8, 16, 32]));
 
 // ───────────────────────── guide ─────────────────────────
+// marked does not give headings an id, so the guide's table of contents would have nothing to
+// point at. Slug them the way GitHub does, so the same "#3-gpu-인스턴스-띄우기" link works in
+// both places, and scroll in place: the page hash is already used to pick the view.
+function linkGuideHeadings(body) {
+  const seen = new Map();
+  for (const h of $$('h1, h2, h3, h4', body)) {
+    const slug = h.textContent.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+    const n = seen.get(slug) || 0;
+    seen.set(slug, n + 1);
+    h.id = n ? `${slug}-${n}` : slug;
+  }
+  for (const a of $$('a[href^="#"]', body)) {
+    a.removeAttribute('target');
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      let id = a.getAttribute('href').slice(1);
+      try { id = decodeURIComponent(id); } catch { /* not percent-encoded */ }
+      document.getElementById(id)?.scrollIntoView(); // smoothness comes from CSS on #view-guide
+    });
+  }
+}
 let guideLoaded = false;
 async function loadGuide() {
   if (guideLoaded) return;
   try {
     const r = await fetch(api('api/guide'));
     if (!r.ok) throw new Error(String(r.status));
-    renderMd($('#guideBody'), await r.text());
+    const body = $('#guideBody');
+    renderMd(body, await r.text());
+    linkGuideHeadings(body);
     guideLoaded = true;
   } catch {
     $('#guideBody').textContent = '가이드 문서를 찾지 못했습니다. 프로젝트 폴더의 GETTING_STARTED.md를 확인하세요.';

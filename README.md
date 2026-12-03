@@ -12,7 +12,7 @@ Hugging Face의 `Amazon-FMR/Ergo`(1.1조 파라미터 MoE, MXFP4 626 GB)를 AWS 
 
 | 경로 | 내용 |
 |---|---|
-| `GETTING_STARTED.md` | 다운로드, GPU 인스턴스 기동, vLLM 서빙, 노출 점검, 측정 결과, 정리까지의 가이드 |
+| `GETTING_STARTED.md` | 다운로드, GPU 인스턴스 기동, vLLM 서빙, 노출 점검, 정리, 측정 결과까지의 가이드 |
 | [`docs/ergo-architecture.svg`](docs/ergo-architecture.svg) | 공식 AWS 아이콘으로 그린 아키텍처 (아이콘 내장, 단독으로 열림). `.png`는 렌더링 결과 |
 | [`docs/ergo-architecture.drawio.svg`](docs/ergo-architecture.drawio.svg) | 같은 구성을 담은 draw.io 편집용 그림. GitHub에서는 그림으로 보이고, 내려받아 diagrams.net에서 열면 편집됩니다 |
 | `docs/ergo-architecture.drawio` | 위 파일과 내용이 같은 draw.io 원본 (XML). GitHub에서는 그림으로 보이지 않습니다 |

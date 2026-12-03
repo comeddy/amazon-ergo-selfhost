@@ -264,6 +264,25 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .prose .md > :not(pre):not(table):not(:has(img)) { max-width: 78ch; }
 .md img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .guide-actions { margin-bottom: 1.4rem; }
+/* The guide is one long document, so its sections need more separation than a chat answer. */
+/* keep-all stops Korean words from splitting across lines ("없습 / 니다"); break-word, unlike
+   anywhere, does not let a table squeeze a short label column down to one syllable per line. */
+#guideBody { word-break: keep-all; overflow-wrap: break-word; }
+#view-guide { scroll-behavior: smooth; }
+#guideBody h1 { font-size: 1.7rem; margin-bottom: 1rem; }
+#guideBody > h2 { font-size: 1.35rem; margin: 3rem 0 1rem; padding-top: 1.7rem; border-top: 1px solid var(--line); max-width: none; }
+#guideBody h3 { font-size: 1.08rem; margin: 2.1rem 0 .7rem; }
+#guideBody h2 + h3 { margin-top: 1.3rem; }
+#guideBody :is(h1, h2, h3) { scroll-margin-top: 20px; }
+#guideBody p { margin-bottom: .95rem; line-height: 1.7; }
+#guideBody li { margin: .4em 0; line-height: 1.65; }
+#guideBody li > ul { margin: .35em 0 .2em; }
+#guideBody :is(pre, table) { margin-bottom: 1.3rem; }
+#guideBody th, #guideBody td { padding: 7px 12px; line-height: 1.55; vertical-align: top; }
+#guideBody td code { white-space: nowrap; }
+#guideBody :is(th, td):first-child { min-width: 7.5em; }
+#guideBody blockquote { margin-bottom: 1.3rem; padding: .7rem 1rem; background: var(--surface); border-left-color: var(--accent); color: var(--ink); border-radius: 0 var(--radius) var(--radius) 0; }
+#guideBody blockquote > :last-child { margin-bottom: 0; }
 
 /* ── small screens ─────────────────────────────────── */
 @media (max-width: 900px) {
